@@ -1628,7 +1628,6 @@
         el.className = `cell-header${holiday ? ' is-holiday' : ''}`;
         el.innerHTML = `
           <div class="day-name">${DAYS_KO[i]}</div>
-          <div class="day-date">${fmt(date)}</div>
           ${holiday ? '<div><span class="holiday-badge">휴일</span></div>' : ''}
         `;
         grid.appendChild(el);
@@ -1891,7 +1890,7 @@
           : (custParts.length ? `<div style="font-size:9px;color:#4f46e5;margin-top:2px;">${custParts.join(' · ')}</div>` : '');
         html += `<th style="padding:10px 6px;text-align:center;background:${hdrBg};border-radius:6px;${holiday ? 'border:2px solid #fed7aa;' : custParts.length ? 'border:2px solid #c7d2fe;' : ''}">
           <div style="font-size:15px;font-weight:700;color:${nameClr};">${DAYS_KO[i]}</div>
-          <div style="font-size:11px;color:${dateClr};margin-top:2px;">${fmt(date)}</div>
+          ${isAdmin ? `<div style="font-size:11px;color:${dateClr};margin-top:2px;">${fmt(date)}</div>` : ''}
           ${badge}
         </th>`;
       });
