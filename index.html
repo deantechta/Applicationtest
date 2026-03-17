@@ -1161,21 +1161,24 @@
       return getDayDefaultCap(wk, dateISO);
     }
 
-    function getBlocked(wk, di, slotKey) {
-      return getWeekObj(wk).blocked[sk(di, slotKey)] ?? 0;
+    function getBlocked(wk, di, slotKey, cap) {
+      const stored = getWeekObj(wk).blocked[sk(di, slotKey)];
+      // 저장값 없으면 cap(기본 닫힘). cap 미전달 시 0(구형 호환).
+      return stored !== undefined ? stored : (cap !== undefined ? cap : 0);
     }
 
     function incrementBlock(wk, di, slotKey, dateISO) {
       const obj = getWeekObj(wk);
       const cap = getCap(wk, di, slotKey, dateISO);
       const k   = sk(di, slotKey);
-      const cur = obj.blocked[k] ?? 0;
-      obj.blocked[k] = Math.min(cur + 1, cap);
+      const cur = getBlocked(wk, di, slotKey, cap);
+      obj.blocked[k] = Math.max(cur - 1, 0);  // 슬롯 1개 개방
       save();
     }
 
     function resetBlock(wk, di, slotKey) {
-      getWeekObj(wk).blocked[sk(di, slotKey)] = 0;
+      // key 삭제 → getBlocked 기본값(cap) = 완전 닫힘으로 복원
+      delete getWeekObj(wk).blocked[sk(di, slotKey)];
       save();
     }
 
@@ -1552,7 +1555,7 @@
           }
 
           const cap     = getCap(wk, di, slot.key, iso);
-          const blocked = getBlocked(wk, di, slot.key);
+          const blocked = getBlocked(wk, di, slot.key, cap);
           const avail   = Math.max(0, cap - blocked);
           const state   = slotState(avail, cap);
           const prevSlot      = idx > 0 ? daySlots[idx - 1] : null;
@@ -1561,14 +1564,14 @@
           const showTopHandle = prevSlot && !prevSlot.isLunch;
 
           cell.className = `slot ${state}`;
-          if (state === 's-blocked') cell.title = '더블클릭하여 초기화';
+          if (state === 's-available') cell.title = '더블클릭하여 닫기';
           cell.innerHTML = `
             ${showTopHandle ? '<div class="resize-handle-top"></div>' : ''}
             <button class="edit-btn" title="슬롯 통역사 수 변경">✏</button>
             <div class="slot-time">${slotTimeRange(slot)}</div>
             <div class="slot-num">${avail}</div>
             <div class="slot-cap">/ ${cap} 슬롯</div>
-            <div class="slot-text">${state === 's-available' ? '전체 가능' : state === 's-blocked' ? '마감' : `${blocked}건 예약`}</div>
+            <div class="slot-text">${state === 's-available' ? '전체 가능' : state === 's-blocked' ? '닫힘' : `${avail}자리 개방`}</div>
             ${showHandle ? '<div class="resize-handle"></div>' : ''}
           `;
 
@@ -1581,7 +1584,7 @@
             if (e.target.closest('.edit-btn') || e.target.closest('.resize-handle') || e.target.closest('.resize-handle-top')) return;
             resetBlock(wk, di, slot.key);
             render();
-            showToast('슬롯 초기화됨');
+            showToast('슬롯 닫힘');
           });
           cell.querySelector('.edit-btn').addEventListener('click', e => {
             e.stopPropagation();
@@ -1669,7 +1672,7 @@
           }
 
           const cap     = getCap(wk, di, slot.key, iso);
-          const blocked = getBlocked(wk, di, slot.key);
+          const blocked = getBlocked(wk, di, slot.key, cap);
           const avail   = Math.max(0, cap - blocked);
           const state   = slotState(avail, cap);
 
@@ -1928,7 +1931,7 @@
           }
 
           const cap     = getCap(wk, di, slot.key, iso);
-          const blocked = getBlocked(wk, di, slot.key);
+          const blocked = getBlocked(wk, di, slot.key, cap);
           const avail   = Math.max(0, cap - blocked);
           const state   = slotState(avail, cap);
 
